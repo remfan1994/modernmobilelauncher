@@ -1,0 +1,67 @@
+Modern Mobile Launcher 3.0.29 - maintenance release
+==================================================
+Baseline: MML-3.0.28-source.zip.
+Version code 30029; version name 3.0.29; application ID vip.thatiam.mml;
+namespace vip.thatiam.mml3; min/compile/target SDK 33 unchanged.
+
+REPRODUCED DEFECTS
+
+The structured notification parser decoded each full message array at once,
+then rendered it within a single exception handler. If decoding one item
+threw, no messages in that array reached the log. If rendering a message
+threw, all older items in the array were skipped; a partial timestamp,
+sender, or empty section heading could remain in the log. Separately, a bad
+conversation title prevented otherwise readable self-sender extraction.
+
+New MessagingRecoveryTest executed against unchanged 3.0.28 production code:
+9 failing assertions out of 32. See BASELINE-3.0.28-MESSAGING-RECOVERY.txt.
+Fault injection uses existing Android API doubles and deliberately throwing
+CharSequence objects, including a wrong-typed fixture field. These model
+propagated runtime failures, not observed handset parcel failures.
+
+CORRECTION
+
+NotificationCapture.java now reads each candidate message independently using
+the existing platform Message.getMessagesFromBundleArray parser with a reused
+one-element input array. At most 25 candidates per array, current then earlier
+context, newest first, sharing the unchanged 8192 UTF-16-code-unit body budget.
+A failed item rolls back its partial rendering, marks the payload incomplete,
+and allows other readable items within that budget to be retained. A section
+heading is emitted only when at least one message renders successfully (or
+is truncated under the existing limit). Conversation-title rendering rolls
+back on failure, and self-sender extraction runs in a separate handler.
+The existing incomplete indicator and source-app action fallback remain.
+The normal complete payload's visible rendering is unchanged. The change
+adds bounded per-item decoder calls (up to 50), rather than up to two array
+calls. It does not add persistent data or background work.
+
+Only NotificationCapture.java changed among production Java files. The release
+also updates version metadata, README, verification and test runner, and adds
+one test class. No new feature, status screen, permission, dependency, service,
+timer, polling, storage format, or architectural change. No old logs rewritten.
+
+EXECUTED VERIFICATION
+
+- New MessagingRecoveryTest: 32/32 checks passed (23/32 on baseline).
+- All 24 previous host suites passed with unchanged assertions.
+- 100,000-event endurance; 100 folder switches; lock/unlock retention;
+  FIFO overflow, partial-write recovery, notification action, resource stress,
+  prior MessagingStyle capture and action tests all passed.
+- Java 8 source syntax parse of eight production files and three XML files
+  passed; manifest/UI static checks passed. The host compiler emitted warnings
+  about obsolete Java 8 source/target options, not compilation errors.
+- Complete test output: HOST-TEST-RESULTS.txt.
+
+LIMITATIONS
+
+The Android framework can reject an entire extras bundle or parcel array
+before individual items become accessible; this correction cannot recover
+unavailable data. Existing size limits, array caps and rendered-text action
+matching remain. No real Android framework compilation or APK build was
+performed in this environment. User continues routine testing on two Android
+handsets; no additional device-testing task is imposed. Unexpected process
+termination can still lose unsaved RAM entries under the existing design.
+
+Maintenance only: correct reproducible failures, security vulnerabilities,
+compatibility problems and concrete performance regressions. No status UI.
+Save pending logs before upgrading with the existing signing key.

@@ -1,0 +1,7 @@
+FAIL: initial explicit finite settings scan discovers an existing archive
+FAIL: ordinary finite scan rejects nonempty externally truncated archive
+FAIL: successful existing scan recovers unavailable reference
+FAIL: no reference when only a fragment remains
+FAIL: explicit folder switch discovers destination reference without an extra Home refresh
+Exception in thread "main" java.lang.AssertionError: 5 failures of 14
+	at vip.thatiam.mml3.ArchiveRegressionTest.main(ArchiveRegressionTest.java:62)

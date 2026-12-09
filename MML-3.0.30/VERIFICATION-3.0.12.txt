@@ -1,0 +1,92 @@
+MML3 3.0.12 - reliability audit
+===============================
+Base: MML3-3.0.11-source.zip. Application ID unchanged; version code 30012.
+Android 13 min/compile/target SDK 33. Java 8 source/target.
+
+CHANGES
+1. Repeated zero-progress write failures used to abandon the active segment,
+   creating a new empty file each time. Preserve the expected append target
+   and revalidate its size and final line before writing. Partial writes or
+   external modifications still force a fresh segment. No archive rewrite.
+2. A failed post-create metadata query could also multiply empty files.
+   Remember the candidate until its name, URI and size can be validated.
+   Null/unknown metadata fails safely. An empty individual-document query
+   triggers a directory check before abandoning the candidate.
+3. A finite-limit application that fails during enumeration leaves a pending
+   retention request. Explicit Save can retry even with no pending records.
+4. A queued SESSION marker is not considered admitted until the serial worker
+   accepts it. If admission fails, a later ordinary record must first admit
+   the marker. Queued requests cannot cause duplicate admitted markers.
+5. Reserve a Home-read slot separately from the existing shutdown slot.
+   Ordinary queue limit (512) and queued-record byte charge (1 MiB) unchanged.
+   Retain the Activity's in-flight page flag across screen transitions;
+   discard invalid results and catch up when visible. Preserve a read warning
+   until a successful read or explicit clearance.
+6. Notification taps also require the bounded captured title/body to match.
+   Key/package/post-time and content comparisons are not absolute identity
+   guarantees for identical replacements. No PendingIntent cache or polling.
+7. Reminder action honors its displayed label even if the state changes
+   while the viewer is open. Handle service errors; do not crash the logger
+   process on a reminder delete failure. Keep viewer open on failed launch
+   or reminder action. Guard stale row indexes and unavailable dialog windows.
+
+HOST VERIFICATION (EXECUTED)
+Run sh tests/run-host-tests.sh from this source directory. Java tests run with
+-Xmx64m on the host JDK, using Android API doubles and real temporary host
+files. See HOST-TEST-RESULTS.txt for the actual output. Previous verification
+and host results are retained as historical records.
+
+New test compared against original 3.0.11 production LogStore and Logger
+using the same updated fault-injection doubles; see BASELINE-3.0.11-RECOVERY.txt.
+- 100 zero-progress write failures: 100 empty files in 3.0.11, 1 in 3.0.12.
+- 40 failed file-verification queries: 40 files in 3.0.11, 1 in 3.0.12.
+- Empty single-file metadata query: directory verification recovers candidate.
+- Failed finite-limit enumeration: explicit save retries with empty buffer.
+- Initial failed SESSION followed by corrected queued ordinary input: exactly
+  one SESSION, then accepted records in order.
+- Full input queue: page admission and shutdown both retain reserved slots.
+- Added tests for changed notification text with same key/time and reminder
+  cancellation failure, in addition to prior action tests.
+
+100,000-EVENT ENDURANCE TEST (EXECUTED)
+- 256 KiB live charge, 64 KiB file limit, 1 MiB total managed archive cap.
+- Peak live charge 262140 / 262144 bytes.
+- Maximum retained bytes at 1,000-event save checkpoints 1048122 / 1048576.
+- Maximum 17 managed files at those checkpoints.
+- 514 segments created; 498 expired. Final suffix 3050 consecutive records,
+  parseable and in exact order. Unrelated file unchanged.
+- A retained Home snapshot stayed unchanged while the underlying store rolled.
+- No host test-double descriptor or cursor left open at checked checkpoints.
+- Existing 10,000-event unexpired exact-record test still passes.
+- Host test execution time is not elapsed Android operation or a battery test.
+
+DESIGN LIMITS / NOT CHANGED
+No periodic retry, wake lock, network, database, journal, storage format change,
+extra cache, separate viewer Activity or new user-facing feature. RAM-first
+architecture and user-set limits retained. A failed or partial write can leave
+an incomplete fragment in an old file; no concurrent modification guarantee.
+Existing empty files are not bulk-deleted. Finite retention enforces the cap
+after successful cleanup, not continuously during failed writes or outside
+edits. The live memory charge is not a process memory cap. Force-stop, process
+kill or power loss can lose unsaved records; shutdown delivery and disk
+persistence are best effort. No fsync or second storage system added. A
+stalled provider can delay the serial worker; the input queue is bounded and
+can reject events. Explicitly unlimited disk limits remain unlimited. File
+enumeration can be costly in very large user-managed directories. Directory
+permissions and actual provider behavior require testing on Android.
+
+ANDROID 13 CHECKS (NOT EXECUTED)
+No Android SDK platform, Gradle, adb, or emulator available here. The Java
+parser and XML checks do not constitute an Android build. No APK produced.
+Use a real device to test:
+- Clean build and in-place upgrade after saving pending logs.
+- 24-72 hours of normal use and notification bursts, with battery and heap
+  sampling. Check listener disconnect/reconnect, reboot, screen off, low
+  memory, and automatic expiration with a dedicated log folder.
+- SD-card removal/reinsertion, low free space, permission revocation, external
+  movement of archives, and folder/limit changes. Check recovery and warnings.
+- Full-size opaque popup, selection vs tap, reminder states, Delete, Back,
+  rapid reopen, rotation, font scaling, and notification changes during use.
+- Queue saturation and shutdown delivery on actual Android.
+- Compare idle and active CPU/RAM/battery use with 3.0.11 using identical
+  brightness, input, log limits, and permissions.

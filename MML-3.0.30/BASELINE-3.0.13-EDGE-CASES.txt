@@ -1,0 +1,11 @@
+  BASELINE FAIL: older process archive expires before current session segments despite clock rollback
+  BASELINE FAIL: all thirty new records retained in order
+  BASELINE FAIL: newest contiguous records retained after current-session expiry
+BASELINE: 3 failures in 7 checks.
+  BASELINE FAIL: different long body with same retained prefix cannot launch replacement action
+  BASELINE FAIL: unverifiable capture does not query active notifications
+  BASELINE FAIL: truncated replacement cannot match a formerly complete string
+  BASELINE FAIL: long title logged but no unverifiable action identity retained
+  BASELINE FAIL: truncation in combined inbox lines also withholds action
+  BASELINE FAIL: malformed notification logged without an unverifiable action
+BASELINE: 6 failures in 9 checks.

@@ -1,0 +1,14 @@
+FAIL: new save follows highest surviving segment, not first gap
+FAIL: new process discovers the actual newest saved segment
+FAIL: rotation advances past newly encountered higher segment
+FAIL: older high-numbered file expires before newly saved low-numbered rows
+FAIL: retention preserves all ten recent events
+FAIL: recent records remain in exact chronological order
+FAIL: first folder follows existing sequence
+FAIL: second folder follows existing sequence
+FAIL: return to first folder does not rewind sequence
+FAIL: exhausted name range fails safely instead of reusing a lower segment
+FAIL: exhausted range preserves pending record
+FAIL: exhausted range leaves existing file unchanged and creates nothing
+Exception in thread "main" java.lang.AssertionError: 12 failures in 24 checks
+	at vip.thatiam.mml3.SegmentOrderingTest.main(SegmentOrderingTest.java:132)

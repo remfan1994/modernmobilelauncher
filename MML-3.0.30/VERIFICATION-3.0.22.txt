@@ -1,0 +1,90 @@
+Modern Mobile Launcher 3.0.22 - bug hunt and verification
+========================================================
+Date: 2026-11-28
+Baseline: original MML-3.0.21-source.zip from preceding release.
+Version code 30022; version name 3.0.22; application ID vip.thatiam.mml;
+namespace vip.thatiam.mml3; min/compile/target SDK 33.
+
+REPRODUCED DEFECTS AND FIXES
+
+IntegrityRegressionTest was compiled and run against the unmodified 3.0.21
+production sources. Six of 15 checks failed; the identical test passes all
+15 on 3.0.22. The original result is BASELINE-3.0.21-REGRESSION.txt.
+
+1. Historical archive discovery reused its previous display reference as
+   though it were the most recent successful save by this process. A
+   newly added, newer historical archive could remain invisible as the
+   previous-log reference even after reopening Home. Track the last
+   actual save separately from the display reference, preserving its
+   precedence across inspection failures and resetting it on folder
+   change. For merely discovered history, explicit Home inspection again
+   considers the newest candidates using the existing filename ordering.
+
+2. Archive discovery accepted any newline as evidence of a completed
+   saved log. A damaged or unrelated text file with a managed filename
+   could be presented as the previous archive. Inspect up to 64 KiB per
+   candidate for a newline-terminated UTF-8 line accepted by the existing
+   five-field LogRecord parser. Stop at the first valid line. A valid
+   record followed by a torn tail still qualifies. This is bounded record
+   recognition, not whole-file integrity verification. Discovery is
+   read-only and does not rewrite or delete malformed files. Existing
+   retention rules continue to apply to managed filenames.
+
+3. The timer expression normalized time-like digits inside words and
+   identifiers, making genuine call notification text changes such as
+   RoomA12:34B -> RoomA12:35B or slot_1:20 -> slot_1:21 disappear. Require
+   that timer tokens not touch a Unicode letter, number, underscore or
+   colon. Standalone timer ticks and parenthesized timers still deduplicate.
+   Captured record text and notification action identity are unchanged.
+
+EXECUTED VERIFICATION
+
+- All 18 host suites passed (17 original plus IntegrityRegressionTest).
+- New regression suite: 15/15 checks, versus 9/15 on original 3.0.21.
+- LongRunTest: 100,000 events; peak live charge 262142/262144 bytes;
+  max retained 1048122/1048576 bytes at successful checkpoints; 514
+  segments created, 498 expired, 3050 retained consecutive records.
+- Configuration endurance: 100 folder switches, 8000 events, 10 injected
+  failed switches; folder isolation and finite-cap checks passed.
+- Unlimited storage stress: 1500 historical files, 40 saves, one full
+  directory scan and 41 provider queries. The malformed test fixtures now
+  require more read inspections; the query count alone does not measure
+  those opens or prove equivalent phone performance.
+- Original lock/unlock, FIFO, partial-write and retry, shutdown, queue,
+  notification-action, call timer, reminder, viewport and archive suites
+  passed without changing their assertions.
+- All 8 production Java files parsed as Java 8; all 3 XML files parsed.
+  Existing static UI and manifest wiring checks pass.
+- Complete current output: HOST-TEST-RESULTS.txt.
+
+SCOPE AND LIMITATIONS
+
+Runtime edits are confined to LogStore.java and NotificationCapture.java.
+No added permissions, dependencies, services, timers, persistent caches,
+file format or RAM-first storage architecture changes. Archive recognition
+adds bounded reads on existing discovery paths; a directory with many
+malformed managed files can require many such inspections. It does not
+scan the whole contents of each file. A valid record occurring only after
+64 KiB of damaged leading content can be missed. Same-size external edits
+may still escape metadata-only reconciliation until explicit Home refresh.
+The existing call timer heuristic can still mistake standalone colon-time
+text for a timer; this pass does not attempt to infer arbitrary dialer UI
+semantics.
+
+Android SDK, Gradle and a physical device are unavailable in this
+workspace. Source-only candidate: no Android framework compile, APK,
+installation, battery or physical-device acceptance result is claimed.
+Host tests use real local files and Android API doubles. Unexpected process
+death, force-stop or power loss may lose pending RAM entries; the existing
+write/close durability ambiguity remains. Save pending logs and back up
+important files before upgrading. Use the installed app's signing key.
+
+DEVICE ACCEPTANCE
+
+- Check archive reference on reopening Home with an existing valid
+  archive and a newer managed file containing only invalid text, using a
+  disposable test folder. Verify the valid file is shown.
+- Verify the current process's most recently saved file remains preferred.
+- Place a normal call and check that timer ticks do not flood the log;
+  verify genuine status and caller text changes are recorded.
+- Verify lock/unlock retention, FIFO spill and explicit save.

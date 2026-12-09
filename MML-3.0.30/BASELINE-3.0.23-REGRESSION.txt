@@ -1,0 +1,17 @@
+FAIL: live text matches representable text
+FAIL: live text equals saved text
+FAIL: tap identity retained only for unaltered notification text
+FAIL: live text matches representable text
+FAIL: live text equals saved text
+FAIL: tap identity retained only for unaltered notification text
+FAIL: live text matches representable text
+FAIL: live text equals saved text
+FAIL: tap identity retained only for unaltered notification text
+FAIL: package field round-trips
+FAIL: shared control text rejected rather than silently changed
+FAIL: shared malformed UTF-16 rejected rather than silently changed
+FAIL: shared control text rejected rather than silently changed
+FAIL: shared malformed UTF-16 rejected rather than silently changed
+FAIL: altered original has no live action lookup
+Exception in thread "main" java.lang.AssertionError: 15 failures in 26 checks
+	at vip.thatiam.mml3.TextRoundTripTest.main(TextRoundTripTest.java:76)

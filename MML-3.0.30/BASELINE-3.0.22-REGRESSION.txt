@@ -1,0 +1,18 @@
+FAIL: same-size tail change is reported, total=0
+FAIL: unsaved row retained after edit
+FAIL: edited segment left untouched
+FAIL: retry saves in a fresh segment
+FAIL: retry still leaves edited segment unchanged
+FAIL: exact pending record written once
+FAIL: same-size tail change is reported, total=1
+FAIL: unsaved row retained after edit
+FAIL: edited segment left untouched
+FAIL: retry saves in a fresh segment
+FAIL: retry still leaves edited segment unchanged
+FAIL: exact pending record written once
+FAIL: dangling escape rejected
+FAIL: raw carriage return rejected
+FAIL: raw NUL rejected
+FAIL: malformed newer archive does not hide valid older archive
+Exception in thread "main" java.lang.AssertionError: 16 failures in 26 checks
+	at vip.thatiam.mml3.TailIntegrityTest.main(TailIntegrityTest.java:79)

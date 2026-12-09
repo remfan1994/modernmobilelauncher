@@ -1,0 +1,52 @@
+Modern Mobile Launcher 3.0.19 - source verification
+===================================================
+Base: MML-3.0.18-source.zip, versionCode 30018.
+New version: 3.0.19, versionCode 30019. Application ID vip.thatiam.mml,
+namespace vip.thatiam.mml3, SDK 33. Same installation identity and permissions.
+
+SCOPE
+Home is a history, not a duplicate Android notification shade. Preserve
+3.0.18's exact FIFO spill, immutable captured records and call-timer filter.
+The new previous-saved-log reference follows the oldest visible record in
+both views. It is an untruncated, read-only filename, not a synthetic event,
+link, new file format, archive browser or extra record in the memory budget.
+It remains visible after manually saving all live entries. It changes after
+successful saves, and on Home open/resume the worker rechecks existing files.
+No per-notification discovery, background scanning or periodic work.
+The original five-field text file format and existing limits are unchanged.
+
+VERIFICATION
+All 14 host suites passed (see HOST-TEST-RESULTS.txt). In particular:
+- ArchiveReferenceTest: 67 assertions. Oldest-only overflow, retained line
+  bytes, rotation, manual save, new process, skipped empty/torn-only files,
+  externally deleted file, inaccessible folder, failed/successful folder
+  switch, partial-write retry, worker page API, both view filters, no leaked
+  descriptors, and no extra directory scans on ordinary appends/pages.
+- SessionRetentionTest: 32 assertions for notification dismissal, listener
+  reconnection, lock/unlock, exact FIFO spill and final shutdown save.
+- LongRunTest: 100,000 events and bounded live RAM / disk retention.
+- Java 8 syntax, manifest and static UI wiring checks passed. In particular,
+  the reference row is last, disabled for item actions, wraps fully and
+  refreshes even if the live row identities are unchanged.
+These are host tests with Android doubles and static checks, not execution
+of Android's ListView or its Storage Access Framework provider.
+
+LIMITATIONS / ACCEPTANCE
+No Android SDK, Gradle or device is available in this environment. No APK
+was built; actual visual behavior and Android provider I/O need testing.
+The reference is a filename only, to be read using the selected log folder.
+It is not clickable. The folder is scanned on opening/resuming Home and
+existing storage operations; external changes while Home stays open can
+leave the reference stale until the next such operation. Prior sessions use
+the established timestamp/segment ordering; a changed system clock can
+misorder previous sessions. A complete line terminator is checked, not a
+full content integrity audit. Read failures show an unavailable message.
+The RAM-first architecture is unchanged: unsaved rows can be lost if the
+process is killed without a shutdown save. A new SESSION marks a new
+process session. User-requested deletion and configured disk expiry remain
+intentional removal paths. Write/close/power failure caveats are unchanged;
+there is no per-record fsync or recovery journal.
+Before upgrading, save pending logs using the current installed MML and
+use the original signing key. On the device, check both Home views below
+the oldest entry, save pending log, restart, and confirm the filename
+matches the actual file. Check wrapping at 30sp and both gray palettes.

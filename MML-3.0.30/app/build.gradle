@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'vip.thatiam.mml3'
+    compileSdk 33
+    defaultConfig {
+        applicationId 'vip.thatiam.mml'
+        minSdk 33
+        targetSdk 33
+        versionCode 30030
+        versionName '3.0.30'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}

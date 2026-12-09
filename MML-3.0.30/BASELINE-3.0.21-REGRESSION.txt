@@ -1,0 +1,8 @@
+FAIL: Home discovers newly added newer historical file
+FAIL: newline alone does not qualify as a saved log record
+FAIL: no saved reference when only malformed text exists
+FAIL: valid record with torn tail is still a valid archive
+FAIL: embedded alphanumeric identifier change captured
+FAIL: underscore-delimited identifier change captured
+Exception in thread "main" java.lang.AssertionError: 6 failures in 15 checks
+	at vip.thatiam.mml3.IntegrityRegressionTest.main(IntegrityRegressionTest.java:99)

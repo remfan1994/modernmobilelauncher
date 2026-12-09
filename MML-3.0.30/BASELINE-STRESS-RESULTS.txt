@@ -1,0 +1,5 @@
+  Full RAM + unavailable directory, 1000 events: 1000 directory scans, 1000 create attempts, 1000 UI invalidations.
+  Unlimited disk, 1500 prior files, 40 saves: 40 directory scans, 60039 enumerated rows, 41 total provider queries.
+  Explicit save after failed expiry with empty buffer: 2 files remain (expected 1).
+  10000 max-title/body Full previews: 700314928 allocated host bytes; checksum -41791001740000.
+PASS: resource stress test, 1147 assertions (baseline characterization).

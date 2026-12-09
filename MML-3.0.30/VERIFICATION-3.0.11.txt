@@ -1,0 +1,69 @@
+MML3 3.0.11 - opaque full-size log viewer
+=========================================
+Base: MML3-3.0.10-source.zip. Application ID unchanged. Version code 30011.
+Android 13 min/compile/target SDK 33; Java 8 source/target.
+
+CHANGES
+- A native non-floating, opaque Dialog fills available window dimensions.
+  No dim overlay, transparency, window animation, separate Activity, or
+  hidden system-bar mode. Both palettes use a solid matching background.
+- Existing Home list and scroll anchor remain underneath. Its observer is
+  cleared and in-flight page callbacks are invalidated while the viewer
+  is open. Dismissal requests a catch-up page. Capture and file retention
+  keep running. The viewer is dismissed when the Activity leaves Log or
+  pauses. The previous anchor is retained on refresh if it still exists.
+- Notification text taps attempt the original active notification content
+  intent, matching the transient key, package and post time. No action
+  cache, polling, or extra disk fields. Oversized keys are not retained.
+  PendingIntent.send is not a reproduction of every SystemUI side effect;
+  a source notification may remain posted. Open app is a separate fallback.
+- Delete is an explicit immediate request to remove only the exact live
+  notification log row. It uses the existing serial worker, releases its
+  accounted memory and publishes a revision. Stale and non-notification
+  rows cannot be removed. Existing archives, the original notification and
+  any MML reminder are unaffected. Back replaces the Close button.
+- SESSION has its own header line and a nonbreaking space between the
+  bullet and SESSION. Existing indentation remains.
+
+VERIFIED ON HOST
+Run: sh tests/run-host-tests.sh
+See HOST-TEST-RESULTS.txt for actual output.
+Storage tests use real temporary host files with Android API doubles.
+Notification identity, action dispatch, missing/replaced/canceled actions,
+keyed lookup, disconnects, and exclusion of the key from disk are tested
+with doubles. The existing worker tests exercise observer suspension,
+catch-up and deletion. Display tests cover both SESSION row formats.
+Java 8 parsing and XML checks include the Activity, theme, and action
+wiring; this does not constitute Android API compilation or UI execution.
+Previous 3.0.10 verification and baseline measurements are retained as
+historical records, not new Android device measurements.
+
+RESOURCE TRADE-OFF
+Avoids event-driven list refreshes while the dialog is open and avoids
+rebuilding an Activity. The list snapshot and a second native window
+remain allocated; if logging flushes the old batch while reading, the
+old rows may remain referenced until dismissal. No additional unbounded
+list or background job is introduced. Notification keys are included in
+the existing per-record and queued-record byte accounting. Actual CPU,
+RAM, rendering and battery savings are not measured.
+
+ANDROID 13 DEVICE CHECKLIST (NOT EXECUTED)
+1. Build using the README commands; install with existing application ID.
+2. Open multiple log types in normal and inverted palettes, at large font
+   sizes, portrait and landscape, with gesture and three-button navigation.
+   Check complete available window coverage, no exposed underlying list,
+   status/navigation colors, scrolling and Back behavior.
+3. While a viewer is open, receive new notifications; close it and confirm
+   catch-up, scroll anchor when present, and saved log records.
+4. Tap a notification with a content action; test long-press, selection,
+   scrolling, tapping selected text, expired and replaced notifications,
+   and the Open app fallback. Check actual Android launch behavior.
+5. Delete a live row, including duplicate-looking entries. Confirm only
+   that row is gone, and verify previously saved files are unchanged.
+   Force a flush while viewing and test the stale-row response.
+6. Compare 3.0.10 and 3.0.11 under identical brightness, input workload,
+   log limits and viewer-open duration using Android Studio/adb profiling.
+   Check retained snapshot memory during flushes and idle battery use.
+
+No Android SDK, Gradle or target device was available in this environment.
+Source archive only; no APK, device compatibility or UI measurement claim.

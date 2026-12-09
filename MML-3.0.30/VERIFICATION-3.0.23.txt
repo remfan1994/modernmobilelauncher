@@ -1,0 +1,92 @@
+Modern Mobile Launcher 3.0.23 - bug hunt and verification
+========================================================
+Date: 2026-11-28
+Baseline: MML-3.0.22-source.zip, preceding release.
+Version code 30023; version name 3.0.23; application ID vip.thatiam.mml;
+namespace vip.thatiam.mml3; min/compile/target SDK 33.
+
+REPRODUCED DEFECTS AND FIXES
+
+TailIntegrityTest was compiled against the untouched 3.0.22 production
+sources. It failed 16 of 26 assertions. The same test passes 26/26 on
+3.0.23. Original output: BASELINE-3.0.22-REGRESSION.txt.
+
+1. The existing append-target validation compared the file size, URI,
+   and final newline. An external same-size edit to the last completed
+   record could pass all three checks, and the logger would append to
+   the modified file. Reproduced for both finite and unlimited total
+   retention. Store the length and SHA-256 digest of the most recent
+   completely written record in the active append target. On a subsequent
+   batch, use positional reads (up to 4096 bytes per read) to verify that
+   record before writing anything. On a mismatch, close the append target,
+   report a failed save, keep pending records, and leave the changed file
+   untouched by the append. An explicit retry creates a fresh segment.
+   An unchanged target is still reused. Compute one digest per write
+   batch, including a batch that wrote complete rows before a failed
+   later write; reset the expected record when the active segment closes.
+   The checksum is process-local, not a persistent signature or new file
+   format. No new filesystem opens or directory scans for this check.
+
+2. The record parser accepted a dangling backslash and raw control
+   characters, even though the writer cannot generate such fields.
+   A malformed newer archive could therefore hide the valid previous
+   archive. Reject incomplete escape sequences and unescaped ISO control
+   characters. Properly escaped backslash, tab, CR and LF remain valid.
+   Archive discovery is read-only and does not delete malformed files.
+   Existing retention policy still applies to managed filenames.
+
+EXECUTED VERIFICATION
+
+- Original 18 host test suites passed with their existing assertions.
+- New TailIntegrityTest: 26/26 checks, compared with 10/26 on 3.0.22.
+- 10,000-event storage scale test: 94 segments, 94 directory listings,
+  8666 descriptor opens, 8657 batches.
+- 100,000-event endurance: peak live charge 262142/262144 bytes;
+  max retained 1048122/1048576 bytes at successful checkpoints;
+  514 created, 498 expired, 3050 consecutive retained records.
+- 100 folder switches, 8000 events, 10 injected failed switches:
+  folder isolation and finite-cap checks passed.
+- Unlimited total storage fixture: 1500 historical files, 40 saves,
+  one full directory scan and 41 provider queries.
+- Prior partial-write, retry, shutdown, notification-action, call timer,
+  lock/unlock, archive, viewport and queue tests passed.
+- 8 production Java files parsed as Java 8; 3 XML files parsed;
+  existing static manifest and UI wiring assertions passed.
+- Complete output: HOST-TEST-RESULTS.txt.
+
+SCOPE AND LIMITATIONS
+
+Runtime changes confined to LogStore.java and LogRecord.java. No new
+features, runtime dependencies, permissions, background services, timers,
+file format or RAM-first storage architecture. The digest retains 32 bytes
+plus its length and digest object; the verification allocates at most
+4096 bytes of read scratch, and the writer temporarily retains the last
+encoded row of the current batch. This is outside the live-row accounting
+charge. One digest per written batch and one last-record read per reopened
+nonempty append target add CPU and read work. This is not a measured phone
+battery or performance result. The host stress tests passed.
+
+The tail check is not whole-file integrity verification. Same-size edits
+elsewhere in a file, concurrent edits after validation, and replacements
+with an identical last record can still escape detection. The original
+write/close durability ambiguity, archive discovery's 64 KiB read limit,
+call timer heuristic, and potential loss of pending RAM records on abrupt
+process death remain. No attempt to repair externally changed files.
+Existing finite retention can still expire managed files at its configured
+limit; keep important backups outside the managed folder.
+
+Gradle, Android SDK and a physical phone are not available here. No Android
+framework compile, resource link, APK, installation, battery or real-device
+acceptance result is claimed. Tests use actual local files with Android API
+doubles. Save pending logs and back up important files before upgrading;
+use the same signing certificate as the installed app.
+
+DEVICE ACCEPTANCE
+
+- Use a disposable log folder. Save a record, edit the last record outside
+  MML while preserving its size and final newline, then try another save.
+  Check that a failure is reported, the new row remains in the live log,
+  and retry saves the row to a new file. Avoid a retention limit that would
+  expire the test file. Never test with an irreplaceable archive.
+- Verify ordinary unchanged-file saves, normal overflow and lock/unlock
+  retention, notification capture and the archive filename reference.

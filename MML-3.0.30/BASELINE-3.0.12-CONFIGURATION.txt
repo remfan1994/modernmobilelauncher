@@ -1,0 +1,10 @@
+  BASELINE FAIL: rejected settings application leaves persistent warning
+  BASELINE FAIL: manual save enforces new cap even with empty pending buffer
+  BASELINE FAIL: rejected settings application leaves persistent warning
+  BASELINE FAIL: policy change remains retryable after last live row deleted
+  BASELINE FAIL: rejected settings application leaves persistent warning
+  BASELINE FAIL: manual save applies new folder retention after old batch saved
+  BASELINE FAIL: invalid requested folder reported by save
+  BASELINE FAIL: rejected settings application leaves persistent warning
+  BASELINE FAIL: shutdown respects latest persisted limit after rejected apply
+BASELINE: 9 failures in 33 checks.

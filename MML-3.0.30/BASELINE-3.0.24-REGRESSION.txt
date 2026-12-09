@@ -1,0 +1,17 @@
+FAIL: preserve exact multiline separators, including blank lines
+FAIL: multiline archive matches original content
+FAIL: preserve exact multiline separators, including blank lines
+FAIL: multiline archive matches original content
+FAIL: preserve exact multiline separators, including blank lines
+FAIL: multiline archive matches original content
+FAIL: long blank-line array obeys same bound
+FAIL: missing leading blank line must not identify original action
+FAIL: overlong package rejected rather than truncated
+FAIL: overlong title rejected rather than truncated
+FAIL: overlong body rejected rather than truncated
+FAIL: invalid UTF-16 rejected rather than normalized
+FAIL: escaped body exceeding decoded limit rejected
+FAIL: invalid overlong archive does not hide valid earlier file
+FAIL: no archive reference for only invalid records
+Exception in thread "main" java.lang.AssertionError: 15 failures in 36 checks
+	at vip.thatiam.mml3.MultilineRegressionTest.main(MultilineRegressionTest.java:110)

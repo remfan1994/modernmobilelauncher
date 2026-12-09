@@ -1,0 +1,8 @@
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+3 warnings
+Exception in thread "main" java.lang.AssertionError: only minimum oldest prefix archived on android.intent.action.SCREEN_OFF
+	at vip.thatiam.mml3.SessionRetentionTest.check(SessionRetentionTest.java:26)
+	at vip.thatiam.mml3.SessionRetentionTest.main(SessionRetentionTest.java:115)
+Baseline exit status: 1

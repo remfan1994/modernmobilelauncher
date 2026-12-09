@@ -1,0 +1,39 @@
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+3 warnings
+  Scale: 10000 events, 8657 batches, 94 directory listings, 8666 descriptor opens, 94 segments.
+PASS: byte budgets, batched files, session boundaries, retention and failure handling: 30826 assertions (real host files). 
+PASS: startup, native share admission, explicit save and shutdown with full queue: 537 assertions.
+PASS: byte-bounded queue, UI burst coalescing and hidden Home behavior: 18 assertions (host doubles).
+PASS: display formatting, 49 assertions
+PASS: reminder delete action, 13 assertions (Android API doubles)
+  Full RAM + unavailable directory, 1000 events: 1 directory scans, 1 create attempts, 0 UI invalidations.
+  Unlimited disk, 1500 prior files, 40 saves: 1 directory scans, 1500 enumerated rows, 41 total provider queries.
+  Explicit save after failed expiry with empty buffer: 1 files remain (expected 1).
+  10000 max-title/body Full previews: 67120048 allocated host bytes; checksum 15171049700000.
+PASS: resource stress test, 1152 assertions (fixed).
+PASS: on-demand notification action, identity, bounded memory and disconnect handling: 28 assertions (host doubles).
+  100 zero-progress write failures: 1 files, 0 bytes, 1 creates.
+  40 failed file-verification queries: 1 files, 1 creates.
+  Endurance: 100000 events; peak live charge 262142/262144 bytes; max retained 1048122/1048576 bytes at checkpoints; max 17 files; 514 created, 498 expired; 3050 retained consecutive records; 5213 ms host elapsed.
+PASS: long-run and recovery tests: 111253 assertions
+  Configuration endurance: 100 folder switches, 8000 events, 10 injected failed switches, 3040 retained records, max 1004720/1048576 bytes per folder at successful checkpoints.
+PASS: configuration recovery, rejected apply, folder isolation and shutdown: 11507 assertions.
+PASS: clock rollback and retention: 7 checks.
+PASS: truncated notification action safety: 9 checks.
+PASS: native device event registration, ordered admission, observed lock state, filters and shutdown: 53 assertions (host doubles).
+PASS: lock/unlock, notification dismissal, reconnect, exact FIFO overflow and shutdown: 32 assertions (host doubles).
+PASS: archive reference, FIFO, rollover, restart, folder switch, missing file and partial write: 67 assertions.
+PASS: archive metadata regression: 14 checks.
+PASS: viewport selection after deletion and FIFO spill: 8 checks.
+PASS: interrupted retention and call-cache recovery: 19 checks.
+PASS: archive discovery and literal call text: 15 checks.
+PASS: Java 8 syntax parse of 8 production Java files (not Android API compilation).
+PASS: XML well-formedness of 3 files.
+PASS: native share and selected-text intent-filter declarations.
+PASS: opaque full-size viewer, observer suspension, Back dismissal, one in-flight page and explicit reminder action static wiring (not Android UI execution).
+PASS: archive filename footer after live entries, untruncated display, non-record click guard and metadata-only update wiring (not UI execution).
+PASS: Home archive refresh retry and viewport fallback static wiring (not UI execution).
+PASS: debug UI removal, shared high-contrast bars policy, Home return and tap-action static wiring (not UI execution).
+PASS: non-exported reminder receiver declaration and static UI/action wiring checks (not UI execution).

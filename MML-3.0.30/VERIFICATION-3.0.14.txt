@@ -1,0 +1,64 @@
+MML3 3.0.14 - retention ordering and notification action safety
+=============================================================
+Base: MML3-3.0.13-source.zip. Application ID unchanged; version code 30014.
+Android 13 min/compile/target SDK 33; Java 8 source and target.
+
+REPRODUCED BUGS AND FIXES
+1. Archive expiry after a backward system-clock correction. Previously,
+   filename sorting could expire closed segments of the current process
+   before an archive from an earlier process with a later timestamp.
+   Prefer earlier-session files, then current-session files, retaining
+   filename order within each group. The active file remains protected.
+   No extra directory queries, persistent index, timer, or stored metadata.
+   Test: 900 KiB older archive with a future-looking timestamp; 30 new
+   8 KiB records written across multiple 64 KiB segments under a 1 MiB
+   cap. The old version removed new records while retaining that archive.
+   The revised version retains all 30 new records in order and expires the
+   old archive. Extending the run to 200 records verified normal expiry of
+   current-session segments and retention of the newest contiguous records.
+
+2. Notification action identity after truncation or extraction failure.
+   Previously, a long notification could be replaced by another with the
+   same key, post time and retained text prefix; a tap could send the wrong
+   PendingIntent. A formerly complete capture could also match a newly
+   truncated display string. Truncated titles/bodies and unreadable text
+   remain logged, but the transient action key is omitted. The on-demand
+   comparison also refuses a currently truncated replacement. Complete
+   ordinary notifications, including text exactly at the limit, retain
+   their original tap behavior. The explicit Open app fallback is retained.
+   Inbox-style multiple-line notifications and malformed extras are covered.
+   No action cache, full oversized string, extra provider query, or hashing.
+
+EXECUTED VERIFICATION
+Run sh tests/run-host-tests.sh. Uses Java 8-targeted host compilation with
+Android test doubles and real host files, per-test JVM heap cap 64 MiB.
+All eleven test classes, Java parser, XML parser and static UI checks passed.
+See HOST-TEST-RESULTS.txt. Baseline comparison uses the unmodified 3.0.13
+production classes and the same new tests/doubles.
+- ClockRetentionTest: baseline 3 failures in 7 checks; revised 7/7.
+- TruncatedActionTest: baseline 6 failures in 9 checks; revised 9/9.
+  See BASELINE-3.0.13-EDGE-CASES.txt.
+- Existing 100,000-event test: peak charged live buffer 262,140/262,144
+  bytes; peak managed retained size 1,048,122/1,048,576 bytes at successful
+  checkpoints; max 17 managed files; 514 created, 498 expired; 3,050 final
+  consecutive records retained.
+- Configuration endurance: 100 folder switches, 8,000 events, 10 injected
+  failed switches and recovery. 3,040 retained records; max archive size
+  per folder 1,004,720/1,048,576 bytes at successful checkpoints.
+- No host file-descriptor or cursor leaks at tested checkpoints. No change
+  to full-size dialog, UI navigation, plaintext format or three byte limits.
+
+LIMITS AND DEVICE VERIFICATION
+The Android SDK, Gradle, adb and emulator are not installed in this
+workspace. No APK, Android API compilation, or actual device test was
+performed. Java parsing and host doubles are not an Android build. No
+measured device battery, RAM, CPU or multi-day stability claim is made.
+Retention order among old sessions remains filename-based; past clock
+changes can misorder them. Same-millisecond process session-name collisions
+cannot be distinguished by filename. Notification replacements with identical
+complete captured text/key/post time may still be indistinguishable.
+The changed tap policy intentionally declines ambiguous actions; archived
+notification text is still retained. Previously documented RAM-first data
+loss, torn final line, permission/grant retention, storage outage and
+shutdown limitations remain. See README.txt and VERIFICATION-3.0.13.txt.
+Historical verification files describe earlier versions only.

@@ -1,0 +1,79 @@
+Modern Mobile Launcher 3.0.20 - bug hunt and verification
+=======================================================
+Date: 2026-11-28
+Base: original MML-3.0.19-source.zip recovered from the file library.
+Version code 30020; version name 3.0.20; application ID vip.thatiam.mml;
+namespace vip.thatiam.mml3; min/compile/target SDK 33. Existing permissions,
+manifest components, gray palette and log file format preserved.
+
+CONFIRMED BASELINE BUGS
+The original 14 host suites passed before changes. A new independent test,
+ArchiveRegressionTest, was then compiled against unmodified 3.0.19 and failed
+five of 14 assertions. The identical test passed all 14 on 3.0.20.
+1. An explicit finite-limit scan did not discover an existing archive if
+   the reference cache was empty.
+2. A cached nonempty filename remained visible after that file had been
+   externally truncated to a fragment with no completed line.
+3. A successful existing scan could not recover an unavailable reference
+   after a failed Home directory inspection.
+4. After truncation and deletion, a fragment could leave stale/unavailable
+   archive metadata although no complete record remained.
+5. A finite-limit folder switch did not discover the destination archive
+   until a separate Home refresh.
+The fix remembers the verified/saved file size and document URI, compares
+metadata during existing listings, and rediscovers only when necessary.
+No new scan per incoming notification, no disk rewrite, no format change.
+See BASELINE-3.0.19-REGRESSION.txt for the failing run.
+
+UI SOURCE BUGS
+MainActivity previously did not request a disk reference refresh for a Home
+intent received when Home was already visible. It now does. A page error
+also used up the requested refresh; now it is retained for the next load.
+When an old visible row was removed by FIFO spill or manual deletion, the
+list fell back to position zero. The revised selection policy keeps surviving
+anchors, chooses the next older surviving row when available, or chooses the
+archive boundary / oldest surviving row when history has spilled. A partially
+scrolled first row is treated as a reading anchor rather than following newest.
+The ordinary newest-first follow behavior is preserved at the top of the list.
+The row-selection policy has eight host assertions. Native ListView pixel
+positioning, keyboard behavior and gestures have not been executed here.
+
+EXECUTED VERIFICATION
+- All 16 host suites passed, including all 14 existing suites and two new
+  suites (14 archive assertions and eight viewport assertions).
+- LongRunTest: 100,000 events; 262142/262144 peak live accounting charge;
+  1048122/1048576 maximum retained bytes at checkpoints; 514 created and
+  498 expired segments; 3050 retained consecutive records.
+- Configuration endurance: 100 folder switches, 8000 events, 10 injected
+  failed switches. Existing FIFO, shutdown, lock/unlock, partial-write,
+  zero-progress, call-timer deduplication and reminder tests all passed.
+- Existing unlimited-retention resource stress: 1500 prior files, 40 saves,
+  one directory listing. New archive tests also check that a successful
+  scan reuses the existing listing, unchanged metadata does not reopen the
+  file, pending rows remain intact, and cursors/descriptors are closed.
+- Eight Java production files parsed as Java 8; three XML files parsed.
+  Static checks cover Home wiring, refresh retry, selection and version code.
+  JDK emits only obsolete Java 8 target/source option warnings.
+- Host tests use actual temporary host files and Android API doubles;
+  not a real Android Storage Access Framework or Android UI execution.
+See HOST-TEST-RESULTS.txt for the complete run.
+
+REMAINING LIMITATIONS / DEVICE ACCEPTANCE
+No Android SDK, Gradle or device was available in this environment. This is
+source only; no APK, Android API compilation, device install or on-phone
+regression result is claimed. No changes to the RAM-first architecture:
+force-stop, unexpected process death or power failure can still lose pending
+unsaved records; write/close durability ambiguity remains. Same-size external
+edits are not detected during metadata-only reconciliation, and archive
+inspection checks for a line terminator rather than full content integrity.
+No automatic background refresh, scan or timer was added.
+
+Before upgrading, save pending logs in 3.0.19, back up important files and
+build/sign with the existing MML signing key. Device acceptance should check:
+- Both Home views show the previous filename at the oldest boundary; external
+  move/delete/truncation is reflected after returning to Home.
+- While reading older entries, generate enough notifications to spill that
+  anchor to disk; the list should remain at the older boundary, not jump up.
+- New notifications still appear at the top when following newest.
+- Lock/unlock preserves the same process's pending rows and session marker;
+  call timer updates do not spam the log; manual save and folder switch work.

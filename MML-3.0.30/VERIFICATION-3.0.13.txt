@@ -1,0 +1,77 @@
+MML3 3.0.13 - configuration and storage recovery
+================================================
+Base: MML3-3.0.12-source.zip. Application ID unchanged; version code 30013.
+Android 13 min/compile/target SDK 33; Java 8 source and target.
+
+CONFIRMED BUGS
+A preference edit can succeed while the serial worker rejects the queued
+settings-application command (512 ordinary slots full). The previous
+manual/shutdown save only flushed the policy already held in the store.
+It could report success without applying the requested finite archive cap
+or new folder, especially if no records remained in RAM. An ordinary
+append could update the stored policy without retaining the outstanding
+trim request. Settings rejection was also not retained as a log warning.
+
+FIXES
+- Manual Save and shutdown now capture current folder/limits and reconcile
+  them on the serial worker before completing. No policy update on a
+  background timer, no new queue slots, no new thread or service.
+- A folder switch first saves the original pending batch under its old
+  folder and limits. If that fails, do not touch the new directory. If the
+  new URI is invalid, explicit Save still tries to persist the original
+  batch before reporting the invalid setting. An empty requested folder
+  leaves the existing pending batch eligible for saving.
+- A new finite total limit (or folder) marks retention pending, including
+  when a normal append observes it before Apply. Deleting the last live
+  record does not erase that pending request. Unlimited total retention
+  clears the request. Unchanged empty saves perform no directory scan.
+- A rejected settings application leaves a persistent warning and tells
+  the user to retry with Save pending log. Warnings retain the established
+  historical behavior; successful retry does not erase them automatically.
+- Apply/Save snapshots and enqueue decisions are serialized with other
+  submissions. The RAM-first storage design, log file format, viewer,
+  input and live byte budgets, and native widgets are unchanged.
+
+EXECUTED VERIFICATION
+Run sh tests/run-host-tests.sh. Uses Java 8-targeted host compilation with
+Android test doubles and real host files; JVM heap capped at 64 MiB for
+individual test processes. All nine test classes, Java parser, XML parser,
+and static UI wiring checks passed. See HOST-TEST-RESULTS.txt.
+
+New ConfigurationRecoveryTest, run against original 3.0.12 production
+LogStore/Logger with the same test doubles and against revised 3.0.13:
+- Baseline: nine failed assertions in 33 checks, including four instances
+  of missing persistent warning. See BASELINE-3.0.12-CONFIGURATION.txt.
+- Revised: all 33 targeted checks passed. Also tested unchanged empty
+  Save, old-batch preservation on invalid new URI, and folder isolation.
+- Added repeated-folder-switch stress: 100 switches, 8,000 admitted events,
+  10 forced queue rejections followed by directory-list failures, then
+  successful retries. At successful checkpoints, max managed archive size
+  per folder 1,004,720 bytes out of 1,048,576. All 3,040 retained records
+  were parseable and in the correct directory. Both unrelated files were
+  unchanged. No host descriptor or cursor remained open at checkpoints.
+  Targeted and endurance configuration checks: 11,507 assertions total.
+- Existing 100,000-event storage endurance test passed again: peak live
+  charge 262,140 / 262,144 bytes; max retained archive 1,048,122 /
+  1,048,576 bytes at successful checkpoints; max 17 files; 514 created,
+  498 expired; final 3,050 consecutive records.
+- Repeated write failures, metadata query failures, session recovery,
+  queue saturation, share admission, notification identity and reminder
+  tests from 3.0.12 all passed again.
+
+LIMITS AND DEVICE VERIFICATION
+No Android SDK platform, Gradle, adb or emulator available here. No APK,
+Android API compilation, device performance measurement or touchscreen
+execution. Host tests simulate provider failure; real SAF permissions,
+provider behavior, Android shutdown deadlines, notification interactions,
+UI lifecycle and prolonged battery/heap behavior still require a phone.
+Host stress is not equivalent to actual days of Android operation.
+Previously documented RAM-first data loss on unexpected process death,
+partial last lines after a failed write, bounded queue rejection during
+storage outages, and external edits/concurrent access limitations remain.
+Old folder grants are not automatically released; do not revoke permissions
+while pending entries still belong to that folder. Explicitly unlimited
+archive settings are still unlimited. A failed trim may temporarily leave
+an archive above its cap. No claim of absolute durability or zero leaks on
+Android. See VERIFICATION-3.0.12.txt for inherited design limits and the
+physical-device testing checklist. The older verification files are historical.

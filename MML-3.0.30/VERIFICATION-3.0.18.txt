@@ -1,0 +1,64 @@
+Modern Mobile Launcher 3.0.18 - source verification
+====================================================
+Base: recovered MML-3.0.17-source.zip (versionCode 30017).
+New version: 3.0.18, versionCode 30018. Application ID vip.thatiam.mml,
+namespace vip.thatiam.mml3, Android SDK 33, same installation identity.
+
+DEFECT AND FIX
+3.0.17's append() called flushAutomatically() for the whole pending buffer
+when adding any record would exceed the RAM charge. Screen-off/on/presence
+records could cross that threshold; all existing notifications would leave
+Home at once, even though they were saved to the selected directory.
+Notification removal itself clears only active-call deduplication state.
+3.0.18 passes a remaining-byte target into the existing ordered save loop.
+Only the smallest prefix of oldest rows necessary to make room is archived.
+Rows leave RAM only after the existing successful complete-line write.
+Reducing the memory limit similarly saves only the necessary oldest rows.
+Manual save, folder changes and shutdown still perform a full save. No new
+permissions, dependencies, services, timers, archive format or hidden state.
+
+DISPLAY
+Existing session filled circle preserved. Notification open circle, launch
+filled triangle, shared text filled square, device filled diamond. Full row
+begins with the marker; detailed preview and viewer mark the record kind.
+Uniform left padding, existing gray inversion and row-height rules retained.
+No change to the saved fields or notification action identity.
+
+TESTS PERFORMED
+- Compiled the new SessionRetentionTest against the unmodified 3.0.17
+  production storage and logger sources. It fails as expected on SCREEN_OFF
+  overflow: only minimum oldest prefix archived assertion.
+  See BASELINE-3.0.17-LOCK-RETENTION.txt.
+- Repeated with 3.0.18. All 32 regression assertions pass, including source
+  notification dismissal, listener reconnect, screen off/on/unlock below
+  limit, exact FIFO spill at capacity, no duplicate/lost archived rows on
+  shutdown, and notification filter consistency.
+- All 13 host suites passed, including 100,000-event endurance and prior
+  call timer deduplication. Display tests cover five distinct markers,
+  both row formats and unchanged serialized kinds. See HOST-TEST-RESULTS.txt.
+  Java syntax parsing, XML checks and static wiring checks also pass.
+- The 10,000-event unlimited-total storage stress test now has 8,657 save
+  operations and 8,666 descriptor opens, compared with the earlier design's
+  much less frequent full-buffer saves. It still checks exact ordering,
+  bounded memory, complete contents, file caps and bounded operations per
+  spill. The earlier amortized-open target was explicitly replaced because
+  exact oldest-only spill is incompatible with full-buffer batching. Finite
+  disk caps may also require a directory scan on each overflow. Device
+  battery/performance implications have not been measured.
+
+LIMITATIONS / DEVICE ACCEPTANCE
+No Android SDK, Gradle, emulator or phone in this environment. Source only;
+no APK was built. Host tests use Android doubles, not the actual OS. The
+reproduced overflow defect is one explanation for the reported behavior;
+no phone trace is available to establish the exact cause on the handset.
+Process death can still discard unsaved RAM-only records. If the session
+marker changes after unlock, Android has started a new process session.
+Before installing, save pending logs and retain the same signing key.
+Test 1: With space in the memory budget, capture several notifications,
+lock/unlock, dismiss source notifications, and verify that they remain in
+Home. Test 2: With the 64 KiB limit and a nearly full buffer, lock/unlock;
+verify only the oldest overflowed rows are removed and are in the archive.
+Test 3: In Full, Notifications and the viewer, check all applicable marker
+shapes at normal and inverted gray palettes and maximum font size. If the
+log still disappears, record whether the SESSION marker/time changed and
+whether the missing entries appear in the chosen log directory.

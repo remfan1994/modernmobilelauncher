@@ -1,0 +1,11 @@
+FAIL: older current message survives rendering failure
+FAIL: partially rendered message rolled back
+FAIL: current order remains newest first
+FAIL: decoder exception does not discard neighboring messages
+FAIL: both valid historic messages retained
+FAIL: partial historic message rolled back
+FAIL: independent self sender survives bad conversation title
+FAIL: partial conversation heading rolled back
+FAIL: no empty message section after rollback
+Exception in thread "main" java.lang.AssertionError: 9 failures in 32 checks
+	at vip.thatiam.mml3.MessagingRecoveryTest.main(MessagingRecoveryTest.java:107)

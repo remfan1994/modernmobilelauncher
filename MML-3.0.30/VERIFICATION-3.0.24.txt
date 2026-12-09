@@ -1,0 +1,76 @@
+Modern Mobile Launcher 3.0.24 - bug hunt and verification
+========================================================
+Date: 2026-11-28
+Baseline: MML-3.0.23-source.zip.
+Version code 30024; version name 3.0.24; application ID vip.thatiam.mml;
+namespace vip.thatiam.mml3; min/compile/target SDK 33.
+
+REPRODUCED DEFECTS AND FIXES
+
+TextRoundTripTest was compiled against unchanged 3.0.23 production
+sources. 15 of 26 assertions failed. All 26 pass after the fix.
+See BASELINE-3.0.23-REGRESSION.txt for original output.
+
+1. Non-escaped ISO controls in an automatic capture were retained in the
+   live log but replaced with spaces during file serialization. Lone
+   UTF-16 surrogates were similarly replaced with question marks by the
+   UTF-8 encoder. Apply the same existing representation at record
+   construction instead of at save time. Valid supplementary characters,
+   Arabic text, tab, CR, LF and backslashes remain unchanged. Ordinary
+   saved bytes remain compatible; the live and saved fields now agree.
+2. An altered capture must not identify an original notification tap
+   action. Retain the transient key only if the bounded retained package,
+   title and body match the original input. A matching normalized prefix
+   is not enough; the existing safe package-launch fallback is unchanged.
+3. Explicit user shares and selected text previously accepted characters
+   that could not be saved losslessly. Reject these inputs with a clear
+   message; do not admit a modified version to the buffer. Also recheck
+   the length after conversion to String. The 8192-unit bound is unchanged.
+
+EXECUTED VERIFICATION
+
+- All 19 previous host suites passed with existing assertions.
+- New TextRoundTripTest: 26/26 checks, compared with 11/26 on 3.0.23.
+- 10,000-event storage scale: 94 segments and 94 directory listings.
+- 100,000-event endurance: peak live charge 262142/262144 bytes;
+  max retained 1048122/1048576 bytes at successful checkpoints;
+  514 created, 498 expired; 3050 consecutive retained records.
+- 100 folder switches, 8000 events, 10 injected failed switches passed.
+- Existing lock/unlock, partial-write, archive integrity, call timer,
+  action, reminder, viewport, retention, queue and shutdown tests passed.
+- Eight production Java files parsed as Java 8; three XML files parsed;
+  existing static manifest and UI wiring assertions passed.
+- Complete output: HOST-TEST-RESULTS.txt.
+
+SCOPE AND LIMITATIONS
+
+Two production Java files changed: LogRecord.java and ShareActivity.java.
+No new file format, permissions, dependencies, background work, service,
+architecture or UI feature. Normalization adds a bounded linear character
+scan per captured field and only allocates a replacement array/string
+when necessary. Explicit shares are also validated. This is not a measured
+phone performance result. Automatic captures still cannot represent all
+arbitrary control codes losslessly in the existing format; their normalized
+representation is now consistent before and after save. Call notifications
+with altered text lose the transient identity and thus bypass the existing
+call deduplication, as already occurs for truncated records. Original
+notification action identity is unavailable for altered text. Existing
+archives are not rewritten. Prior limitations remain: tail integrity is
+not whole-file integrity; a provider failure or sudden process termination
+can still cause loss of unsaved RAM records. Save pending logs before
+upgrading; keep backups outside the managed folder. Use the original
+signing certificate for an in-place installation.
+
+Gradle and the Android SDK are unavailable here. No Android framework
+compile, APK, installation, real-phone battery or UI result is claimed.
+Host tests use local files and Android API doubles.
+
+DEVICE ACCEPTANCE
+
+- Share ordinary text containing line breaks and valid multilingual text;
+  verify identical text in the live viewer and the saved log (allowing
+  for the documented line-format escapes).
+- Test a share containing a non-escaped ISO control; expect rejection
+  without a new entry. Use disposable test data.
+- Verify ordinary notifications and their tap actions, call deduplication,
+  and lock/unlock retention still work on the phone.

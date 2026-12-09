@@ -1,0 +1,85 @@
+Modern Mobile Launcher 3.0.28 - notification extraction audit
+===========================================================
+Baseline: MML-3.0.27-source.zip.
+Version code 30028; version name 3.0.28; application ID vip.thatiam.mml;
+namespace vip.thatiam.mml3; min/compile/target SDK 33.
+
+AUDIT FINDINGS AND SCOPE
+
+3.0.27's NotificationCapture.notificationRecord reads EXTRA_TITLE, then
+EXTRA_BIG_TEXT, EXTRA_TEXT or EXTRA_TEXT_LINES in that priority. It ignores
+EXTRA_MESSAGES and EXTRA_HISTORIC_MESSAGES entirely. MessagingStyle can
+therefore supply readable structured messages that never reach the log;
+summary-only action matching can also mistake different messages for the
+same visible notification. The Android public API documents the two separate
+arrays and Message.getMessagesFromBundleArray (API 30), as well as sender,
+text, timestamp and media metadata getters. The API 33 baseline permits use
+of these APIs without new dependencies or permissions.
+
+References checked:
+https://developer.android.com/reference/android/app/Notification
+https://developer.android.com/reference/android/app/Notification.MessagingStyle.Message
+
+The new host fixture failed 16 of 22 checks against unchanged 3.0.27 production
+code (BASELINE-3.0.27-MESSAGING.txt). It tests behavior using Android API doubles;
+it does not reproduce real Android parcel decoding.
+
+CORRECTION
+
+- Preserve the existing ordinary summary and title; include distinct
+  conversation title, current messages, and separately labeled earlier context
+  when the notification carries structured message arrays.
+- Include sender display name (or self/unnamed label), UTC message timestamp,
+  exact available multiline text, and attachment MIME type/fallback text.
+- Keep the existing 8192 UTF-16-code-unit body bound and truncation indicator.
+  Decode at most the last 25 items from each array (explicit defensive limit).
+  Newest items in each array are rendered first; current messages precede
+  earlier context. A long original summary can consume the available budget.
+- Mark malformed or oversized arrays incomplete where the body budget permits;
+  preserve readable summary and any successfully decoded messages. The existing
+  outer listener fallback still applies to unreadable ordinary notification data.
+- No attachment URI is exported, opened or dereferenced. Media-bearing and
+  incompletely decoded structured payloads omit the original-action key and
+  retain the existing source-package launcher fallback. Otherwise the existing
+  key, package, post-time, title and body comparison applies, including the
+  newly rendered structured content. It is not a cryptographic identity check.
+- One notification callback still produces at most one immutable log record.
+  Earlier context is not imported as new independent events. Snapshots can
+  repeat text across notifications; no conversation tracking or new dedup
+  subsystem was introduced.
+
+Only NotificationCapture.java changed in production Java, plus version
+metadata, test doubles, regression fixture, test runner and documentation.
+No status UI, features unrelated to the audit, polling, background service,
+permission, dependency, file format, or storage architecture change.
+
+EXECUTED VERIFICATION
+
+- MessagingCaptureTest: 22/22 passed (6/22 on baseline).
+- All 23 previous host suites passed without modifying their assertions.
+- 100,000-event endurance and 100 folder switches passed.
+- Notification action safety, lock/unlock retention, FIFO storage, partial
+  writes, call deduplication, archive references and resource stress passed.
+- Eight production Java files parsed as Java 8 and three XML files parsed;
+  existing manifest and UI static checks passed.
+- Complete output is in HOST-TEST-RESULTS.txt.
+
+LIMITATIONS AND MAINTENANCE
+
+Host doubles cannot establish Android framework compatibility. No Android SDK
+or Gradle APK build was performed here. The user has stated that they exercise
+MML on two Android handsets; ongoing device acceptance is their normal use,
+not an additional task requested of this release. Older logs are not rewritten,
+and omitted historical content cannot be recovered. This targeted audit covers
+MessagingStyle structured messages, not every possible third-party notification
+field or custom RemoteViews. Existing summary precedence (including text-line
+fallback) is deliberately unchanged. No direct-reply history or private media
+content is fetched. Android may withhold or redact notifications. Unexpected
+process termination can still lose unsaved RAM records. Earlier context may use
+more of the existing bounded RAM and disk budget than a short summary alone.
+
+Maintenance policy: keep the current feature set; address reproducible bugs,
+security/Android compatibility issues and concrete performance regressions.
+Add regression coverage for each correction; preserve existing records,
+permissions and storage formats where practical. No status feature planned.
+Save pending logs before installing the update with the existing signing key.

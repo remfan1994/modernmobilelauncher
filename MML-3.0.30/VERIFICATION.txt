@@ -1,0 +1,63 @@
+Modern Mobile Launcher 3.0.30
+Persistent notifications for selected log entries
+
+The source baseline is MML 3.0.29, version code 30029. The new version code
+is 30030. The Android application ID is vip.thatiam.mml. Use the existing
+signing key to update in place.
+
+Cause and earlier behavior
+
+MML 2.0.26 recorded the Notify selection in its journal and restored
+selected entries on startup. MML 3.0.29 queried the cards Android was
+currently showing to decide whether an entry was selected. Its Notify
+action posted a card without saving a private copy. Android could discard
+the only copy available to the notification area.
+
+Change
+
+Notify writes the row tag, display title, body and original posting time
+to an app-private file before posting the card. An ongoing card can be
+removed with its Delete action, with Unnotify on the original live entry,
+or with Settings > Clear reminders. These actions persist the removal
+before changing the shade. The temporary snapshot is flushed and synced,
+then renamed over the old file. All reminder operations share a serial
+worker. The worker exits after 15 idle seconds.
+
+Opening MML, granting notification permission, the completed-boot
+broadcast after unlock, and the app's package-replacement broadcast
+recheck reminders. Reconciliation reuses the existing channel and tags,
+keeps current cards in place, restores missing selections and retries
+stale cancellations. The boot broadcast requires RECEIVE_BOOT_COMPLETED.
+Android's channel and notification permission settings still control
+visibility. Reminder text is independent of the selected archive folder
+and the lifetime of the original log row.
+
+At first use the app imports visible 3.0.29 cards from its own reminders
+channel. A reminder that Android already discarded in 3.0.29 can be
+re-created from the text if the user still has the log.
+
+Verification performed
+
+- All 25 pre-existing host suites passed, including the 100,000-event run.
+- The reminder persistence suite passed 34 checks across four JVMs.
+  The disk directory persisted between stages. Each JVM started with a
+  fresh simulated Android notification manager and no live log rows.
+- Independently repeated the first two stages with only each process's
+  wall clock changed. On November 10, 2026, Notify saved an appointment
+  for December 18. On December 18 a fresh process with an empty shade
+  restored its title, full multiline text and November posting date.
+- The tests exercise adoption of an old visible card, repeated restoration,
+  independent row identities, receiver Delete, Unnotify, Clear reminders,
+  disabled or re-enabled notifications, and interrupted I/O. A failed write
+  kept the prior selection. An Android post or cancellation failure could
+  be retried. A failed post for one card did not block another appointment.
+- Java 8 syntax parsing of all ten production files, manifest/XML checks
+  and the existing static UI wiring checks passed.
+- The host had JDK 21's compiler module but no Java 8 signature archive.
+  The verification copy used Java 8 source/target options for host
+  compilation and Java 8 source syntax for parsing. The distributed test
+  runner uses --release 8 on a full JDK. See HOST-TEST-RESULTS.txt.
+
+This is a source release. Android service and broadcast tests used API
+doubles. The Android SDK, Gradle, emulator and a physical phone were
+unavailable here. No APK build or device run was performed.

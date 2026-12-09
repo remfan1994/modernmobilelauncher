@@ -1,0 +1,8 @@
+FAIL: empty retry enforces interrupted finite retention
+FAIL: empty retry lists exactly once
+FAIL: literal hash state is not confused with timer placeholder
+FAIL: timer after literal hash is captured
+FAIL: first valid update after malformed event is captured
+FAIL: first valid update after missing payload is captured
+Exception in thread "main" java.lang.AssertionError: 6 failures in 19 checks
+	at vip.thatiam.mml3.RecoveryRegressionTest.main(RecoveryRegressionTest.java:127)

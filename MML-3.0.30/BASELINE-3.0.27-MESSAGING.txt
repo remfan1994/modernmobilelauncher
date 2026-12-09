@@ -1,0 +1,18 @@
+FAIL: conversation title retained
+FAIL: sender and complete multiline message retained
+FAIL: self sender retained
+FAIL: message timestamps retained
+FAIL: current messages newest first
+FAIL: historic context labeled separately
+FAIL: current messages take precedence over context
+FAIL: message present without summary
+FAIL: attachment type and fallback text retained
+FAIL: unrecorded media identity cannot authorize exact live action
+FAIL: malformed bundle does not discard readable content
+FAIL: partial decode marked and live action refused
+FAIL: wrong type preserves summary and marks omission
+FAIL: oversized message obeys existing bound
+FAIL: excessive arrays bounded, newest retained, omission marked
+FAIL: changed structured message with identical summary refuses original tap
+Exception in thread "main" java.lang.AssertionError: 16 failures in 22 checks
+	at vip.thatiam.mml3.MessagingCaptureTest.main(MessagingCaptureTest.java:83)

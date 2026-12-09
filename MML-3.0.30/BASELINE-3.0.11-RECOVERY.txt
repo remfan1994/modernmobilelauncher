@@ -1,0 +1,11 @@
+  100 zero-progress write failures: 100 files, 0 bytes, 100 creates.
+  BASELINE FAILS: reuse unchanged empty segment across retries
+  40 failed file-verification queries: 40 files, 40 creates.
+  BASELINE FAILS: failed metadata query does not multiply empty segments
+  BASELINE FAILS: directory listing verifies candidate after empty single-file query
+  BASELINE FAILS: explicit Save retries failed finite retention with no pending records
+  BASELINE FAILS: one SESSION precedes recovered ordinary input
+  BASELINE FAILS: one reserved Home read slot under saturated input
+  BASELINE FAILS: shutdown still has a distinct reserved slot
+  BASELINE FAILS: Home read succeeds after queued input drains
+PASS: long-run and recovery tests: 922 assertions (baseline characterization; regressions above are expected)

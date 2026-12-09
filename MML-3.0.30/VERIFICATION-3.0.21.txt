@@ -1,0 +1,91 @@
+Modern Mobile Launcher 3.0.21 - bug hunt and verification
+========================================================
+Date: 2026-11-28
+Baseline: original MML-3.0.20-source.zip from the preceding release.
+Version code 30021; version name 3.0.21; application ID vip.thatiam.mml;
+namespace vip.thatiam.mml3; min/compile/target SDK 33.
+
+REPRODUCED DEFECTS AND FIXES
+
+The new RecoveryRegressionTest was compiled and run against the original
+3.0.20 production source before verifying the changes. Six of its 19
+assertions failed. The identical test passes all 19 on 3.0.21.
+
+1. An interrupted finite-cap save could lose its outstanding retention
+   request. If the directory listing failed after an earlier successful
+   retention pass, and the user subsequently deleted the last unsaved
+   entry, a manual save could incorrectly return without inspecting disk.
+   All failures from a finite-cap flush now mark retention pending, including
+   failures before the directory was listed. Explicit Save can retry with
+   an empty buffer. A successful retry clears the flag; unchanged empty
+   saves still perform no I/O. No background retry was added.
+
+2. Call timer deduplication conflated a literal '#' with the placeholder
+   for an elapsed-time token. Real text transitions could be silently
+   discarded. Literal hashes are now escaped before the timer placeholder
+   is inserted. Literal '#T' is also distinguished from the placeholder.
+   Only the transient comparison text changes; captured text and disk
+   records are not altered. Existing timer matching policy is preserved.
+
+3. Malformed or missing notification content could leave an obsolete call
+   cache entry. The next readable event with the same normalized text was
+   then suppressed, despite an intervening event of unknown content.
+   Invalidate the affected key on missing payload or extraction exception.
+   A malformed payload still produces the existing text-unavailable row.
+   Null payloads are still ignored. The next valid state is logged and
+   subsequent unchanged timer ticks are deduplicated normally. No broad
+   notification cache or permanent history was added.
+
+The new test also checks preservation of live rows on a failed directory
+listing, unrelated file safety, absence of descriptor and cursor leaks,
+ordinary timer deduplication and one process session marker. See
+BASELINE-3.0.20-REGRESSION.txt for the original failures.
+
+EXECUTED VERIFICATION
+
+- All 17 host suites passed (16 original plus RecoveryRegressionTest).
+- New regression suite: 19/19 checks, versus 13/19 on original 3.0.20.
+- LongRunTest: 100,000 events; 262142/262144 peak live accounting charge;
+  1048122/1048576 max retained bytes at checkpoints; 514 segments created,
+  498 expired, 3050 retained consecutive records.
+- Configuration endurance: 100 folder switches, 8000 events, 10 injected
+  failed switches; retention and folder isolation checks passed.
+- Existing lock/unlock, exact FIFO spill, partial/zero-progress writes,
+  shutdown, notification action identity, reminder, share, display, archive
+  reference and viewport regression suites all passed.
+- Unlimited retention resource stress: 1500 previous files, 40 saves,
+  one directory listing. Repeated no-progress and verification failures
+  reused a single candidate, as previously specified.
+- Eight production Java files parsed as Java 8; three XML files parsed.
+  Existing static wiring checks pass. Only obsolete Java 8 option warnings.
+- Full output: HOST-TEST-RESULTS.txt.
+
+SCOPE AND LIMITATIONS
+
+Only LogStore.java and NotificationCapture.java change at runtime. The
+manifest, UI, permissions, dependencies, saved log format, RAM-first FIFO
+policy, session rules and background service model remain unchanged.
+No Android SDK/Gradle/device available here: source-only release. Host
+storage tests use actual local files with Android API doubles; notification
+and worker tests also use doubles. They do not prove Android framework
+compilation, APK installation, physical phone behavior or battery usage.
+The malformed-content regression injects an extraction exception; the exact
+platform handling of malformed third-party notification bundles can vary.
+Existing limitations remain: unexpected process death, force-stop, or power
+loss can lose unsaved RAM entries; write/close durability ambiguity and
+same-size external archive edits are not resolved. No new persistent copy
+or checkpoint has been introduced. Call timer recognition still uses the
+existing colon-delimited elapsed-time heuristic.
+
+Before upgrading, save pending logs and back up important files. Build with
+SDK 33 and the signing identity of the installed app; do not uninstall or
+clear app data solely to resolve a signing conflict.
+
+DEVICE ACCEPTANCE
+
+- Test an ordinary call for several minutes; timer ticks should not flood
+  the log, while genuine caller/status changes should appear.
+- With a finite disk cap, inject temporary folder unavailability if possible
+  and verify recovery through Save pending log after restoring access.
+- Verify previous-file reference, lock/unlock retention in the same process,
+  FIFO spill, older-row scrolling, reminders, shared text, and folder changes.

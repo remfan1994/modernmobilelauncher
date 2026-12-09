@@ -1,0 +1,80 @@
+Modern Mobile Launcher 3.0.25 - bug hunt and verification
+========================================================
+Baseline: MML-3.0.24-source.zip.
+Version code 30025; version name 3.0.25; application ID vip.thatiam.mml;
+namespace vip.thatiam.mml3; min/compile/target SDK 33.
+
+REPRODUCED DEFECTS AND FIXES
+
+MultilineRegressionTest compiled and ran against unchanged 3.0.24
+production sources before the modifications. 15 of 36 assertions failed.
+All 36 pass on 3.0.25. See BASELINE-3.0.24-REGRESSION.txt.
+
+1. NotificationCapture joined EXTRA_TEXT_LINES using the length of the
+   accumulated string to decide whether to add a newline. Thus leading
+   blank lines (including arrays consisting entirely of blank lines)
+   were silently lost. Use an explicit first-line flag, skip null items
+   as before, and stop when the existing extra-character truncation
+   sentinel is reached. Preserve empty lines and their separators within
+   the existing body budget. EXTRA_BIG_TEXT and EXTRA_TEXT still have
+   their previous precedence.
+2. The same collapse made two different multiline notification bodies
+   compare equal during the on-demand original tap-action lookup. The
+   corrected extraction distinguishes these cases without storing an
+   action cache or changing the normal package-launch fallback.
+3. LogRecord.parse used the capture constructor, which silently truncated
+   oversized fields and normalized malformed UTF-16. A malformed archive
+   could therefore be accepted as an exact saved record and obscure a
+   valid earlier filename. Check decoded field sizes and reject any
+   remaining normalization rather than returning a changed record.
+   Valid maximum-length fields, escaped newlines, Unicode and existing
+   canonical archive bytes remain accepted. The discovery code still
+   only reads a bounded prefix of each candidate file; it does not rewrite
+   archives or validate the entire file.
+
+EXECUTED VERIFICATION
+
+- All 20 previous host suites passed with existing assertions.
+- New MultilineRegressionTest: 36/36 checks, versus 21/36 on 3.0.24.
+- 10,000-event storage scale: 94 segments and 94 directory listings.
+- 100,000-event endurance: peak live charge 262142/262144 bytes;
+  max retained 1048122/1048576 bytes at successful checkpoints;
+  514 created, 498 expired; 3050 consecutive retained records.
+- 100 folder switches, 8000 events and 10 injected failed switches passed.
+- Existing lock/unlock, partial-write, archive integrity, call timer,
+  action, reminder, viewport, retention, queue and shutdown tests passed.
+- Eight production Java files parsed as Java 8; three XML files parsed;
+  existing static manifest and UI wiring assertions passed.
+- Complete output: HOST-TEST-RESULTS.txt.
+
+SCOPE AND LIMITATIONS
+
+Two production Java files changed: NotificationCapture.java and
+LogRecord.java. No new feature, file format, permissions, dependencies,
+background work or service. Notification line assembly remains bounded
+by the existing MAX_BODY_CHARS + 1 sentinel; null items remain ignored.
+An externally created file with only nonconforming records is not shown
+as a saved archive reference; the file itself is not changed by discovery.
+Earlier archive bytes cannot recover blank lines omitted by older builds.
+The existing retention policy still applies to managed filenames.
+Live tap matching compares captured text and identity, not all possible
+notification fields. No new device performance claim is made. Prior
+limitations remain: tail integrity is not whole-file integrity; provider
+failure or sudden process termination can still lose unsaved RAM entries.
+Save pending logs before upgrading and back up important logs outside the
+managed folder. Use the original signing certificate for an in-place update.
+
+Gradle and the Android SDK are not available here. No Android framework
+compile, APK, installation, real-phone battery or UI result is claimed.
+Host tests use local files and Android API doubles.
+
+DEVICE ACCEPTANCE
+
+- Verify a multiline notification with leading and repeated blank lines
+  displays and saves its text consistently. Notifications with ordinary
+  or expanded body text retain their current precedence.
+- Verify normal notification actions, call deduplication, lock/unlock
+  retention and manual save on the phone.
+- In a disposable dedicated folder, verify a newer invalid overlength
+  archive cannot hide an earlier valid archive reference. Do not use
+  irreplaceable log files in this test.

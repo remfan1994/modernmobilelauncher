@@ -1,0 +1,72 @@
+Modern Mobile Launcher 3.0.16 - source verification
+====================================================
+Base: MML3-3.0.15-source.zip, recovered from file library.
+Application ID: vip.thatiam.mml; versionCode 30016.
+App label: Modern Mobile Launcher.
+Namespace: vip.thatiam.mml3 (unchanged).
+Android 13 min/compile/target SDK 33; Java 8 source and target.
+
+CHANGES
+- Restore the original MML application identity and user-facing name.
+  All manifest component names are fully qualified to keep them correct
+  when the installation ID and code namespace differ. Preserve file names,
+  prefs namespace, existing storage format and retention configuration.
+  Old private data is not automatically migrated. See README before upgrade.
+- Full rows have a uniform minimum 48 dp tap target. At 30 sp only one
+  line is shown; actual line metrics decide how many lines fit at smaller
+  sizes (maximum three). Height grows only if one line plus padding needs
+  it. Display the event or subject first; the saved record is unchanged.
+  Notifications retains its detailed preview.
+- Delete for all live ordinary records, protecting the SESSION warning.
+  Deletion is serialized, identity-based, and does not rewrite files or
+  dismiss reminders/source notifications. Keep the existing no-confirmation
+  policy for pending rows. Hide Notify/Unnotify for all DEVICE entries,
+  including power, with a second guard before posting a reminder.
+- Keep the real ACTION_USER_PRESENT receiver; use the system-broadcast
+  receiver export flag for only the explicitly listed protected actions.
+  No usage history query, extra permission, polling or new service.
+  This may improve delivery compatibility, but actual handset delivery
+  is not established by host tests. No missed presence events are invented.
+
+VERIFICATION PERFORMED
+Run sh tests/run-host-tests.sh. HOST-TEST-RESULTS.txt contains raw output.
+All 12 host suites passed, including exact ordinary-row deletion and stale
+identity rejection, protected warning, no saved-file changes, device event
+registration/filtering/serialization, event-first display, line-budget
+arithmetic, reminder eligibility and the bounded preview reference test.
+The existing 100,000-event endurance, 100-folder-switch recovery, 10,000
+record and preview tests, queue, share, reminder, notification action,
+clock and retention tests passed. Eight Java production sources passed
+Java 8 syntax parsing. XML and static wiring checks passed. No new
+production class, dependency, persistent permission or background service.
+
+LIMITATIONS
+No Android SDK, Gradle, adb, emulator or phone available. No APK was built;
+Android API type compilation, manifest merging, signing/update acceptance,
+actual broadcast delivery, touch targets, font rendering and battery use
+have not been tested on Android. Java host doubles do not replace that.
+The existing MML3 design can miss events if Android stops its process,
+if the broadcast is not delivered, if no folder is configured, or if the
+pending input cannot be accepted. No usage history backfill is provided.
+
+DEVICE ACCEPTANCE (not yet performed)
+1. Back up pending log and older history as described in README. Install
+   with the original MML signing key. Confirm Android lists the replacement
+   as Modern Mobile Launcher with package vip.thatiam.mml (version 3.0.16).
+   The previous side-by-side MML3 remains until manually uninstalled.
+2. Re-grant log folder access and notification listener access as needed;
+   choose MML as Home. Disable capture in the separate MML3 installation.
+3. In Full, lock, wake and unlock with the real device keyguard; check that
+   delivered Screen off, Screen on and User present rows appear. Confirm
+   that Notifications hides them and that saved text is complete. Test
+   with MML visible and while another app is active. Do not claim complete
+   recovery of device events after a process stop.
+4. At 30 sp verify one rendered line for every Full row; tap at edges of
+   the row and verify the full entry viewer opens. Try 12, 16 and 24 sp,
+   system font scaling and both palettes. Confirm row heights at a given
+   font are equal and Notifications remains detailed.
+5. Open notification, launch, share, screen, presence and power entries.
+   Delete each exact ordinary row and confirm unrelated records remain.
+   Device events must have only Delete, not Notify/Unnotify. A stale viewer
+   after a batch flush must not rewrite the saved file. The startup warning
+   must not be deletable. Check reminder behavior for non-device entries.

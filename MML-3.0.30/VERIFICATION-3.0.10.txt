@@ -1,0 +1,126 @@
+MML3 3.0.10 - Resource stress maintenance
+========================================
+Base: MML3-3.0.9-source.zip. No redesign. Application ID vip.thatiam.mml3;
+versionCode 30010; min/compile/target SDK 33; Java 8 source/target.
+
+PURPOSE
+Identify avoidable CPU, allocation, storage and UI work under stress,
+reproduce it against the actual baseline, then fix the implementation
+without changing the RAM-first three-byte-limit architecture or UI.
+
+BASELINE AND FIXED RESULTS
+The same ResourceStressTest.java workloads were compiled against the
+unaltered 3.0.9 LogRecord, Retention, LogStore and Logger and then against
+3.0.10, using the same Android API doubles and real temporary host files.
+The stress test instruments provider calls in the test double. No device
+power, Android UI rendering, or actual Android provider timing is measured.
+
+1. Full memory with failed file creation, 1000 sequential overflow events
+   (worker drained between events; simulated monotonic time held constant):
+                                     3.0.9       3.0.10
+   Directory scans                      1000            1
+   File creation attempts               1000            1
+   Home observer invalidations          1000            0
+   Fix: after any failed save, defer the next input-triggered save for five
+   seconds, using elapsedRealtime. No timer, alarm, polling or wake-up.
+   Free RAM may still admit small entries. No eviction on failed saves.
+   Explicit Save and shutdown bypass the delay; recovery tests save every
+   admitted record. A next input at the end of the delay retries storage.
+   Trade-off: overflow entries may be rejected for up to five seconds after
+   storage recovers unless the user saves explicitly. This is not a retry
+   queue for those rejected entries.
+
+2. Unlimited total and individual file sizes, 1500 preexisting managed files,
+   40 saves to one session file:
+                                     3.0.9       3.0.10
+   Full directory scans                   40            1
+   Enumerated directory rows           60039         1500
+   Total provider queries                 41           41
+   Fix: query just the current document's name, size and type when no total
+   expiry policy applies. Enumerate when a new segment is needed, preserving
+   filename collision avoidance. Finite total retention still scans once
+   per batch to account for the user's filesystem changes. File movement,
+   size changes, and new process sessions are covered by the storage tests.
+   Direct-document lookup and URI equality need real Android provider tests.
+   In the unlimited case this is less enumeration, not fewer provider calls.
+
+3. Failed expiry after all pending records have been saved:
+   Baseline: explicit Save with empty buffer did not retry the failed trim.
+   Fixed: explicit Save restores the configured total cap (2 files -> 1).
+   No automatic cleanup timer. If a user explicitly leaves a folder with no
+   pending entries, MML does not keep cleaning the old folder in background.
+
+4. 10000 Full-view previews, title 4096 chars and body 8192 chars with tabs
+   and newlines, after 10000 warmup calls, measured on the host JVM via
+   ThreadMXBean.getThreadAllocatedBytes:
+                                     3.0.9       3.0.10
+   Cumulative allocated bytes     700314928     55803536
+   Fix: take at most 241 code units before whitespace normalization and
+   truncation; short previews retain the ordinary concatenation path.
+   Compare checksums and 81 boundary combinations against the prior
+   formatting algorithm. Text and saved log fields unchanged.
+   These totals are cumulative transient allocations, not peak/retained
+   heap usage. They are workload- and JVM-dependent, not Android measurements.
+
+5. Only notify Home if the pending buffer actually changed. Identical
+   filtered snapshots skip native adapter rebind and scroll repositioning.
+   A failed operation that nevertheless saved and removed some records
+   still produces an invalidation. MainActivity changes are syntax-checked,
+   not executed on Android. Avoid serializing the same line twice across
+   rotation boundaries. No extra disk state or caching subsystem.
+
+REGRESSION SUITE
+Command: sh tests/run-host-tests.sh
+PASS: 30,806 storage assertions; 10,000 actual records in order, exact byte
+count, 67 batches, 66 full directory listings, 159 descriptor opens and 94
+segments at 256 KiB RAM/64 KiB file cap with unlimited total retention. Tests
+cover Unicode, moves, modified files, new sessions, failed creation, partial
+writes, failed deletions, finite retention, memory bounds and folder changes.
+PASS: 537 logger assertions, including a reserved shutdown slot and 512
+queued records saved in order; explicit share admission acknowledgement.
+PASS: 14 queue assertions, including byte/slot caps and hidden Home behavior.
+PASS: 17 display and 12 reminder assertions.
+PASS: 1,152 new resource stress assertions, including successful explicit
+and simulated shutdown saves during a cooldown, preservation of a moved
+archive, and finite retention re-enabled after unlimited operation.
+TOTAL: 32,538 host assertions. Java 8 syntax parsing of all 8 production
+classes, 3 XML files, and static native UI/intent wiring checks also passed.
+
+For the original stress run see BASELINE-STRESS-RESULTS.txt. The fixed run
+is HOST-TEST-RESULTS.txt. The optional baseline argument to ResourceStressTest
+is for characterization of known defects, not a regression PASS criterion.
+To reproduce baseline independently: extract MML3-3.0.9-source.zip to a
+separate directory, set BASE to that extracted MML3-3.0.9 directory, then
+from this release's root run:
+
+    work=$(mktemp -d)
+    src="$BASE/app/src/main/java/vip/thatiam/mml3"
+    javac --release 8 -d "$work" $(find tests/doubles/android -name '*.java') \
+      "$src/LogRecord.java" "$src/Retention.java" "$src/LogStore.java" \
+      "$src/Logger.java" tests/ResourceStressTest.java
+    java -cp "$work" vip.thatiam.mml3.ResourceStressTest baseline
+    rm -rf "$work"
+
+LIMITATIONS AND DEVICE CHECKS
+- SDK, Gradle and Android emulator are unavailable here. No APK built.
+  Six production Java classes are compiled against limited API doubles;
+  MainActivity and NotificationCapture are syntax-parsed only. The native
+  UI and actual notification listener have not been executed by these tests.
+- Actual Android CPU, heap, battery use, shutdown delivery and deadline,
+  SAF provider behavior and flash durability are unverified. Memory budget
+  remains an estimate of pending log storage, not a whole-process cap.
+- No new storage machinery or checkpoints. Abrupt process death may lose
+  pending records. Disconnected listener, queue overload or full RAM with
+  failed storage can miss events. Existing partial-write semantics retained.
+- Retention only applies to managed MML3 session files. External same-size
+  edits cannot always be detected. Backup files should be moved outside
+  managed retention. Concurrent modification of an active file is unsupported.
+- Compare 3.0.9 and 3.0.10 on the same Android 13 device, with the same screen
+  brightness, listener permissions, log limits, folder and workloads. Test
+  idle screen-off, a repeatable notification burst, long-text scrolling,
+  failed storage/recovery, large unlimited folders and finite expiry.
+  Use adb shell dumpsys meminfo vip.thatiam.mml3 and adb shell dumpsys
+  batterystats vip.thatiam.mml3, plus CPU/process measurements at the same
+  sampling cadence. Use the same elapsed test duration and avoid running
+  both listeners simultaneously. Do not infer battery savings solely from
+  the host operation counts.
